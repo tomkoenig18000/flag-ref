@@ -361,7 +361,7 @@
       <svg viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="10" fill="var(--surface2)"/><path d="M13 9v27" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><path d="M15 10h16l-4 6 4 6H15z" fill="var(--yellow)"/><path d="M15 23h13l-3 5 3 5H15z" fill="var(--blue)"/></svg>
       <div><h1>Flag Ref</h1><div class="eyebrow">Point Grey Cup · UBC Rec</div></div>
     </div>
-    <button class="link" data-act="diagnostics" style="padding:4px 0">v39</button>
+    <button class="link" data-act="diagnostics" style="padding:4px 0">v40</button>
   </div>
   <button class="sync" id="sync" data-state="saving" data-act="diagnostics">Connecting to your account…</button>
   <div id="resumeWrap"></div>
@@ -527,7 +527,7 @@
      right away, failures are shown on the board, and a finished game is
      only cleared once the cloud has confirmed it. Clock state is
      timestamps, so a running clock never generates writes by itself. */
-  const VERSION = 39;
+  const VERSION = 40;
   // Inside the Claude viewer the page has window.claude and can use the account store;
   // as a standalone home-screen app (GitHub Pages) phone storage is first-party and durable.
   const IN_VIEWER = !!(window.claude && typeof window.claude.use === 'function');
@@ -642,7 +642,7 @@
   function startClock(game) { if (!running(game) && remainingMs(game) > 0) { game.clock.since = Date.now(); } }
   function stopClock(game) { if (running(game)) { game.clock.remaining = remainingMs(game); game.clock.since = null; } }
   function fmt(ms) { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
-  function stampOf(game) { return (game.half === 1 ? 'H1 ' : 'H2 ') + fmt(remainingMs(game)); }
+  function stampOf(game) { if (game.ot) return 'OT'; return (game.half === 1 ? 'H1 ' : 'H2 ') + fmt(remainingMs(game)); }
   function isStopTime(game) { return game.half === 2 && remainingMs(game) <= 60000 && Math.abs(game.teams[0].score - game.teams[1].score) <= 14; }
   function shortDate(ts) { return new Date(ts).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); }
   function shortTime(ts) { return new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
@@ -704,7 +704,7 @@
   const jerseyCounts = (game) => (game.jersey || [0, 0]).map((n) => Math.max(0, Math.min(10, Number(n) || 0)));
 
   function addLog(game, entry) { game.log.push({ t: Date.now(), stamp: stampOf(game), ...entry }); }
-  const LABEL = { td: 'Touchdown', conv2: '2-pt conversion', conv1: '1-pt conversion', conv0: 'Conversion no good', safety: 'Safety', ret2: '2-pt conversion return', adjust: 'Score adjusted', jersey: 'Jersey penalty', timeout: 'Time-out' };
+  const LABEL = { td: 'Touchdown', conv2: '2-pt conversion', conv1: '1-pt conversion', conv0: 'Conversion no good', safety: 'Safety', ret2: '2-pt conversion return', adjust: 'Score adjusted', jersey: 'Jersey penalty', timeout: 'Time-out', ot2: 'Overtime 2-pt good', ot0: 'Overtime 2-pt no good' };
   function logLine(game, e) {
     const n = game.teams[e.team].name;
     const pts = e.pts > 0 ? '+' + e.pts : e.pts < 0 ? String(e.pts) : '—';
@@ -798,7 +798,7 @@
   function renderBoard() {
     const game = g(); if (!game) return;
     const t = game.teams;
-    $('halfPill').textContent = (game.scrimmage ? 'Scrim · ' : '') + (game.status === 'halftime' ? 'Halftime' : game.status === 'over' ? 'Final' : (game.half === 1 ? '1st half' : '2nd half'));
+    $('halfPill').textContent = (game.scrimmage ? 'Scrim · ' : '') + (game.status === 'halftime' ? 'Halftime' : game.status === 'over' ? (game.ot ? (game.ot.done ? 'Final · OT' : 'Overtime') : 'Final') : (game.half === 1 ? '1st half' : '2nd half'));
     const k = game.kickoff;
     $('kickNote').textContent = game.half === 1 ? '2nd half kickoff: ' + t[other(k)].name : (game.status === 'over' ? '' : t[other(k)].name + ' kicked off');
     [0, 1].forEach((i) => {
@@ -828,8 +828,8 @@
     let status, sub = '', pre = '', preKind = '';
     const within14 = Math.abs(game.teams[0].score - game.teams[1].score) <= 14;
     if (game.status === 'halftime') { status = 'Halftime'; sub = game.teams[other(game.kickoff)].name + ' kicks off · tap for the 2nd-half slide'; }
-    else if (game.status === 'over') { status = 'Final'; sub = 'Open the menu to finish and save'; }
-    else if (isStopTime(game)) { state = 'stoptime'; status = run ? 'Stop time · running' : 'Stop time · stopped'; sub = run ? 'Within 14 — stops on incompletions, out of bounds, first downs, scores.' : 'Within 14 — stopped. Start it again when play resumes.'; }
+    else if (game.status === 'over') { status = game.ot && !game.ot.done ? 'Overtime' : 'Final'; sub = game.ot && !game.ot.done ? 'Tap the clock for the overtime screen' : 'Open the menu to finish and save'; }
+    else if (isStopTime(game)) { state = 'stoptime'; status = run ? 'Stop time · running' : 'Stop time · stopped'; sub = run ? 'Within 14 — stops on incompletions, out of bounds, scores and any marker move; restart on the whistle.' : 'Within 14 — stopped. Start it again when play resumes.'; }
     else if (ms <= 60000 && game.half === 2) { status = run ? 'Running' : 'Stopped'; pre = 'Clock runs — up by more than 14'; preKind = 'run'; }
     else {
       status = run ? 'Running' : (ms === game.halfMin * 60000 ? 'Tap to start' : 'Stopped');
@@ -903,12 +903,61 @@
       <input type="text" id="fpNote${to}" data-to="${to}" placeholder="Comment (optional)" value="${esc(fp[to].note || '')}" maxlength="200" autocomplete="off">
     </div>`).join('');
   }
+  /* ---------- overtime (playoffs): alternating 2-pt tries from the 10; order snakes A B · B A · A B ---------- */
+  let otStage = { winner: null, choice: null };
+  const isPlayoff = (game) => { const w = weekOf(game.startedAt || game.createdAt); return !!(w && w.po); };
+  const otTeamAt = (ot, n) => { const f = Math.floor(n / 2) % 2 === 0 ? ot.first : other(ot.first); return n % 2 === 0 ? f : other(f); };
+  function otCheck(ot) {   // after a full round: one scored and the other didn't = over
+    const n = ot.attempts.length; if (n % 2) return;
+    const a = ot.attempts[n - 2], b = ot.attempts[n - 1];
+    if (a.good !== b.good) { ot.done = true; ot.winner = a.good ? a.team : b.team; }
+  }
+  function otModal() {
+    const game = g(); const t = game.teams; const ot = game.ot;
+    if (!ot) {
+      const ready = otStage.winner !== null && otStage.choice;
+      const seg = (act, items) => `<div class="seg">${items.map((x) => `<button class="${x.cls || ''}" data-act="${act}" ${x.data} aria-pressed="${x.on}">${x.label}</button>`).join('')}</div>`;
+      openModal(`<div class="eyebrow">Overtime · tied ${t[0].score}–${t[1].score}</div>
+        <div class="card"><div>Alternating <b>2-point tries from the 10</b>, one each per round. The <b>lower seed calls the coin toss</b>; the winner picks offense or defense first. After that the order snakes (A B · B A · A B …).</div></div>
+        <div class="eyebrow">Who won the toss?</div>
+        ${seg('otWinner', [0, 1].map((i) => ({ cls: t[i].flag, data: `data-team="${i}"`, on: otStage.winner === i, label: esc(t[i].name) })))}
+        <div class="eyebrow">They choose</div>
+        ${seg('otChoice', [{ data: 'data-v="o"', on: otStage.choice === 'o', label: 'Offense first' }, { data: 'data-v="d"', on: otStage.choice === 'd', label: 'Defense first' }])}
+        ${ready ? slideHtml('otStart', 'Slide to start overtime') : '<div class="hint" style="text-align:center">Pick the toss winner and their choice.</div>'}
+        <button class="link" data-act="finalModal">Back</button>`);
+      return;
+    }
+    const n = ot.attempts.length; const round = Math.floor(n / 2) + 1;
+    const rows = ot.attempts.map((a, k) => `<div><span class="t">R${Math.floor(k / 2) + 1}</span><span>${esc(t[a.team].name)} · ${a.good ? 'good' : 'no good'}</span><span class="p num">${a.good ? '+2' : '—'}</span></div>`).join('');
+    if (ot.done) {
+      openModal(`<div class="banner ${t[ot.winner].flag}"><div class="eyebrow">Overtime over · round ${Math.floor(n / 2)}</div><h2>${esc(t[ot.winner].name)} wins</h2></div>
+        ${scoreBlock(game)}<div class="log">${rows}</div>
+        <button class="btn primary" data-act="finalModal">Continue to final</button>
+        <div class="hint" style="text-align:center">Made a mistake? Use Undo on the board to take back the last try.</div>`);
+      return;
+    }
+    const team = otTeamAt(ot, n); const tt = t[team];
+    openModal(`<div class="banner ${tt.flag}"><div class="eyebrow">Overtime · round ${round} · ${n % 2 === 0 ? '1st' : '2nd'} try</div><h2>${esc(tt.name)} on offense</h2></div>
+      ${scoreBlock(game)}
+      <div class="hint" style="text-align:center">2-point try from the 10. ${esc(t[other(team)].name)} defends. Slide for the result.</div>
+      <div class="stack">
+        ${slideHtml('otTry', 'Good · +2', 'primary', 'data-good="1"')}
+        ${slideHtml('otTry', 'No good', 'ghost', 'data-good="0"')}
+      </div>
+      ${rows ? `<div class="eyebrow">So far</div><div class="log">${rows}</div>` : ''}
+      <button class="link" data-act="close">Close</button>`);
+  }
   function finalModal() {
     bannerPending = false;
     const game = g();
+    if (game.ot && !game.ot.done) { otModal(); return; }
     const complete = fairPlayComplete(game);
+    const tied = game.teams[0].score === game.teams[1].score && !game.ot;
+    const otLine = game.ot ? `<div class="hint" style="text-align:center">Overtime: ${esc(game.teams[game.ot.winner].name)} won in round ${Math.floor(game.ot.attempts.length / 2)}.</div>` : '';
+    const otBtn = tied ? (isPlayoff(game) ? `<button class="btn primary" data-act="otOpen">${ic('play')}Tied — start overtime</button>` : `<button class="link" data-act="otOpen">Playoff game? Start overtime</button>`) : '';
     openModal(`<div class="eyebrow">Final</div>
       ${scoreBlock(game)}
+      ${otLine}${otBtn}
       ${awayNote(game)}
       <div class="eyebrow">Fair play · each team rates the other</div>
       ${fairPlayHtml(game)}
@@ -940,7 +989,7 @@
         <button class="btn" data-act="rules">${ic('book')}Quick rules</button>
         ${game.status === 'live' ? `<button class="btn" data-act="endHalf">${ic('stop')}${game.half === 1 ? 'End 1st half now' : 'End game now'}</button>` : ''}
         ${game.status === 'halftime' ? `<button class="btn" data-act="halftimeModal">${ic('play')}Start 2nd half</button>` : ''}
-        ${game.status === 'over' ? `<button class="btn primary" data-act="finalModal">${ic('check')}Finish &amp; save</button>` : ''}
+        ${game.status === 'over' ? `<button class="btn primary" data-act="finalModal">${game.ot && !game.ot.done ? ic('play') + 'Overtime' : ic('check') + 'Finish &amp; save'}</button>` : ''}
         <button class="btn" data-act="share">${ic('share')}Share score</button>
         <button class="btn" data-act="lockScreen">${ic('lock')}Lock screen score: ${S.settings.lockScreen ? 'on' : 'off'}</button>
         <button class="btn" data-act="diagnostics">${ic('pulse')}Diagnostics &amp; backup</button>
@@ -1030,7 +1079,7 @@
 <li><b>Inside the 5, the ball has to be thrown</b> — no hand-offs, no QB runs. 5 yards and loss of down.</li>
 <li><b>Catch = control with one foot in bounds.</b> <b>Down = anything but a foot touches the ground</b>, including a hand — but the <b>ball</b> touching the ground doesn't down a carrier who still has control.</li>
 <li><b>Scoring:</b> TD 6 · convert 1 from the 5 (pass) or 2 from the 10 (run or pass) · safety 2. A convert picked off and returned is 2 the other way.</li>
-<li><b>Kickoff out of bounds → receivers' ball at their 15.</b> Kickoffs from the kicker's 15; you can punt on any down.</li>
+<li><b>Kickoff out of bounds → receivers' ball at their 15</b> (at the spot it went out, if a receiver deflected it). <b>Fair catch allowed</b> — ball dead where caught. Kickoffs from the kicker's 15; you can punt on any down.</li>
 <li><b>Clock:</b> two 20-minute halves (shorter if we need to finish on time), running. If it's within 14 the clock stops itself at 1:00 of the 2nd half and stop time applies from there. One 30-second time-out per team per half; it stops the clock.</li>
 <li>Mixed: max 3 self-identifying males on the field. Need 5 to start, 6 max, can finish with 4.</li>
 </ul></div></details>
@@ -1053,7 +1102,8 @@
 
 <details><summary>Timing &amp; stop time</summary><div class="body"><ul>
 <li><b>Two 20-minute halves,</b> running clock. <b>Halves can be shortened to finish inside the hour</b> — finishing on time is a big focus this year. Set the half length on the setup screen before kickoff.</li>
-<li><b>Stop time: last minute of the 2nd half only, and only if the differential is 14 or less</b> (and time permits). Then the clock stops on: touchdown · ball out of bounds · time-outs (team or official) · penalties · incomplete pass · injury · until the ref has placed the markers.</li>
+<li><b>Stop time: last minute of the 2nd half only, and only if the differential is 14 or less</b> (and time permits). Then the clock stops on: touchdown · ball out of bounds · time-outs (team or official) · penalties · incomplete pass · injury · <b>any time the markers have to move</b> (first down, line of scrimmage, down marker).</li>
+<li><b>The clock stays stopped from the end of the play until the markers are set, everyone is off the field and the ref blows the whistle</b> — then start it again.</li>
 <li><b>The clock stops itself at exactly 1:00, like a two-minute warning</b> (within 14). Start it again on the ref's whistle; stop time applies from there. Up by more than 14 at 1:00: no stop, the clock runs.</li>
 <li>In stop time, an <b>offensive penalty runs 10 seconds off</b>; an offensive penalty in the <b>last 10 seconds ends the game</b>. <b>The defense may decline the run-off</b> and take just the yardage.</li>
 <li>A half doesn't end until the ball is dead and penalties are resolved. <b>TD on the last play of either half → the convert is still played</b> at 0:00.</li>
@@ -1069,6 +1119,8 @@
 <li>Kick off (place kick or punt) from the kicking team's <b>15-yard line</b>; kicking team stays behind the ball until it's kicked. Receivers anywhere behind half.</li>
 <li>Kicking team can't touch it until it has crossed half (unless a receiver touches it first).</li>
 <li><b>Kickoff out of bounds (common): receivers' ball at their 15.</b> No re-kick, no yardage. (The book also allows the spot it went out; we use the 15.) <b>Through the end zone untouched:</b> no score, receivers' ball at their 10.</li>
+<li><b>Deflected out by the receiving team:</b> if a receiver touches the kick and it then goes out of bounds, it is dead <b>where it went out</b> — receivers' ball at that spot (college rule). The 15 is only for a kick that goes out untouched.</li>
+<li><b>Fair catch on a kickoff</b> (college rule): the receiver signals with one arm raised overhead. No return and no contact with the receiver or the catch — the ball is dead <b>where it is caught</b> and the receivers start there. A fair catch (or catch) in the end zone is a touchback: receivers' ball at their 10, same as a kick through the end zone.</li>
 <li>Simultaneous recovery/touch → returning team's ball at that spot.</li>
 <li>No kicking the ball forward to advance it: 5 yards from the spot.</li>
 <li><b>Punts:</b> allowed on any down; the ball changes hands. Receiver gets a <b>5-yard halo</b> until the ball touches the ground. Punt that lands in bounds then goes out: spotted at centre in line with where it went out. If nobody plays a loose kick, the ref can kill it and give it to the receivers.</li>
@@ -1111,7 +1163,7 @@
 <li><b>Convert:</b> <b>1 point passing from the 5</b> · <b>2 points running or passing from the 10</b>. Live until a score or the play ends.</li>
 <li>Defense intercepts the convert and takes it the other way → <b>2 points</b>. Ends in their own goal area → no score.</li>
 <li><b>Safety 2</b> — ball dead in a team's own goal area (or over the dead-line/side-line-in-goal) after that team carried, kicked, fumbled or directed it there, or a blocked kick. They then kick off from their 15.</li>
-<li><b>Overtime:</b> regular season games can end tied. Playoffs: coin toss; each team gets a series from the half line; repeat until one team scores and the other doesn't. An interception flips the series; a pick-six ends it.</li>
+<li><b>Overtime (playoffs only — the last 2 weeks of the season; regular-season games can end tied):</b> if tied after regulation, teams alternate <b>2-point tries from the 10</b>, one each per round; a good try is +2 on the scoreboard. The <b>higher seed calls the coin toss at the start of the game; the lower seed calls it for overtime.</b> The toss winner chooses offense or defense first, then the order <b>snakes</b>: whoever went second in a round goes first in the next (A B · B A · A B …). After a full round, if one team scored and the other didn't, that team wins; otherwise another round. The app has an Overtime screen for this.</li>
 </ul></div></details>
 
 <details><summary>Penalties</summary><div class="body">
@@ -1188,7 +1240,7 @@
     const lines = [
       'Flag football' + (game.scrimmage ? ' (SCRIMMAGE)' : '') + ' — ' + when,
       `${t[0].name} (${t[0].flag}) ${t[0].score} – ${t[1].score} ${t[1].name} (${t[1].flag})`,
-      game.status !== 'over' && game.status !== 'final' ? '(in progress)' : 'FINAL'
+      game.status !== 'over' && game.status !== 'final' ? '(in progress)' : 'FINAL' + (game.ot ? ' (OT)' : '')
     ];
     if (game.log.length) { lines.push('', 'Scoring:'); game.log.forEach((e) => { const l = logLine(game, e); lines.push(`${l.stamp}  ${l.text}  ${l.pts}`); }); }
     const fp = game.fairPlay;
@@ -1291,12 +1343,12 @@
         // two-minute-warning style: within 14, the clock stops itself at exactly 1:00 (only if it just ran across it)
         if (st && running(game) && game.halfMin > 1 && ms > 55000) { game.clock.remaining = 60000; game.clock.since = null; }
         save();
-        if (st) { beep(WARN); showAlert('stop', 'Last minute', 'Stop time', 'Clock stopped at 1:00 (like a 2-minute warning). Start it on the whistle; then stop on incompletions, out of bounds, first downs and scores.', 6000); }
+        if (st) { beep(WARN); showAlert('stop', 'Last minute', 'Stop time', 'Clock stopped at 1:00 (like a 2-minute warning). Start it on the whistle; then it stops on incompletions, out of bounds, scores and any marker move.', 6000); }
         else { beep(WARN); showAlert('run', 'Last minute', 'Clock runs', 'Up by more than 14 — no stop time.', 4000); }
       } else if (stopKey !== key) { stopKey = key; stopActive = st; }
       else if (stopActive !== st) {
         stopActive = st;
-        if (st) { beep(WARN); showAlert('stop', 'Score change', 'Stop time on', 'Now within 14 — stop the clock on incompletions, out of bounds, first downs and scores.', 5000); }
+        if (st) { beep(WARN); showAlert('stop', 'Score change', 'Stop time on', 'Now within 14 — stop the clock on incompletions, out of bounds, scores and any marker move (first downs, line of scrimmage).', 5000); }
         else { beep(WARN); showAlert('off', 'Score change', 'Stop time off', 'Up by more than 14 — the clock runs.', 5000); }
       }
     }
@@ -1403,6 +1455,21 @@
       if (tbStaged > 0 && !running(game)) { game.clock.remaining = Math.min(game.halfMin * 60000, game.clock.remaining + tbStaged * 1000); save(); }
       closeModal(); renderBoard(); toast('Time-out: ' + game.teams[i].name + (tbStaged > 0 ? ' — +' + tbStaged + ' s added back' : ' — clock stopped'));
     },
+    otOpen() { otStage = { winner: null, choice: null }; otModal(); },
+    otWinner(d) { otStage.winner = Number(d.team); otModal(); },
+    otChoice(d) { otStage.choice = d.v; otModal(); },
+    otStart() {
+      const game = g(); if (!game || game.ot || otStage.winner === null || !otStage.choice) { closeModal(); return; }
+      const w = otStage.winner; game.ot = { toss: w, first: otStage.choice === 'o' ? w : other(w), attempts: [], done: false };
+      save(); renderBoard(); otModal();
+    },
+    otTry(d) {
+      const game = g(); const ot = game && game.ot; if (!ot || ot.done) { closeModal(); return; }
+      const good = d.good === '1'; const team = otTeamAt(ot, ot.attempts.length);
+      ot.attempts.push({ team, good }); if (good) game.teams[team].score += 2;
+      addLog(game, { team, type: good ? 'ot2' : 'ot0', pts: good ? 2 : 0, ot: true });
+      otCheck(ot); save(); renderBoard(); otModal();
+    },
     twoAsk(d) {
       const game = g(); if (game.pending) { conversionModal(); return; }
       const i = Number(d.team); const t = game.teams[i];
@@ -1454,12 +1521,13 @@
       closeModal();
       const game = g(); const last = game.log.pop(); if (!last) return;
       game.teams[last.team].score -= last.pts;
+      if (last.ot && game.ot) { game.ot.attempts.pop(); game.ot.done = false; game.ot.winner = null; }
       if (last.type === 'timeout') setToUsed(game, last.team, last.half || game.half, false);
       if (last.type === 'ret2' && last.fromConv) game.pending = { team: other(last.team) };
       else if (last.type === 'td') game.pending = null;
       else if (last.type.startsWith('conv')) { game.pending = { team: last.team }; }
       save(); renderBoard(); toast('Undid: ' + game.teams[last.team].name + ' ' + LABEL[last.type]);
-      if (game.pending) conversionModal();
+      if (game.pending) conversionModal(); else if (last.ot) otModal();
     },
     adj(d) {
       const game = g(); const i = Number(d.team); const dd = Number(d.d);

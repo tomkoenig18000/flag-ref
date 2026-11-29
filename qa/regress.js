@@ -215,3 +215,23 @@ console.log(out.join('\n'));
   P(e.state().current.teams[1].score === 0, 'undo removes a jersey deduction');
   P([a, b, c, d, e].every((x) => x.errors().length === 0), 'no errors jersey');
 }
+// v40: overtime — alternating 2-pt tries, toss winner chooses, order snakes A B · B A · A B
+{
+  const P = (c, n) => console.log((c ? 'PASS ' : 'FAIL ') + n);
+  let o = quickGame(boot(), { halfMin: 1, a: 'Tigers', b: 'Sharks' }); o.advance(61000); o.slide('[data-slide="startHalf2"]'); o.advance(61000);
+  P(/Final/.test(o.modal() || '') && /start overtime/i.test(o.modal() || ''), 'tied final offers overtime');
+  o.click('[data-act="otOpen"]'); P(/who won the toss/i.test(o.modal()), 'overtime toss screen');
+  P(!o.document.querySelector('#sheet [data-slide="otStart"]'), 'no start slide until toss + choice');
+  o.click('[data-act="otWinner"][data-team="1"]'); o.click('[data-act="otChoice"][data-v="d"]');
+  o.slide('[data-slide="otStart"]'); P(/Tigers on offense/.test(o.modal()) && /round 1/.test(o.modal()), 'toss winner chose defense: other team on offense first');
+  const t = (g) => o.slide(`[data-slide="otTry"][data-good="${g}"]`);
+  t(1); P(/Sharks on offense/.test(o.modal()) && o.state().current.teams[0].score === 2, 'Tigers good (+2), Sharks next');
+  t(1); P(/Sharks on offense/.test(o.modal()) && /round 2/.test(o.modal()), 'both good: round 2 starts with the team that went 2nd (snake)');
+  t(0); P(/Tigers on offense/.test(o.modal()), 'then the other team');
+  t(1); P(/Tigers wins|Tigers\s+wins/.test(o.modal() || '') && o.state().current.ot.done, 'one scored, other did not after a full round: over');
+  P(o.state().current.teams[0].score === 4 && o.state().current.teams[1].score === 2, 'OT points counted: 4–2');
+  o.click('[data-act="finalModal"]'); P(/Overtime: Tigers won in round 2/.test(o.modal()), 'final shows the overtime result');
+  o.click('[data-act="close"]'); o.click('[data-act="undo"]'); o.slide('[data-slide="undoConfirm"]');
+  P(!o.state().current.ot.done && o.state().current.ot.attempts.length === 3 && o.state().current.teams[0].score === 2, 'undo takes back the last overtime try');
+  P(o.errors().length === 0, 'no errors overtime');
+}

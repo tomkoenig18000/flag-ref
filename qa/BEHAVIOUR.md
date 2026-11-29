@@ -62,3 +62,9 @@ Home → New game → Setup (names, flag colours, who kicks off 1st half, half l
 ## v36 additions
 - Setup has "Players without a jersey" (0–10 per team) and a "Jersey deadline" week menu (default 3, kept in settings). Past the deadline (or on a non-league day / playoffs) each player without a jersey costs their team 2 pts, taken when the game starts: logged as `jersey` ("Jersey penalty", H1 20:00), so scores can start negative. On or before the deadline week, and in scrimmages, the menus are disabled and nothing is deducted.
 - The Ready screen lists the deduction. Undo can remove a jersey entry like any other. Adjust score can't go below 0, or below a deduction already taken.
+
+## Overtime (v40)
+- Tied at the end of regulation: the final sheet offers overtime (primary button in a playoff week per `SEASONS`, small link otherwise). Regular-season ties can still be finished as ties.
+- Toss screen: pick the toss winner and offense/defense first, then slide to start. Rounds are alternating 2-pt tries; the order snakes (A B · B A · A B). A good try is +2 on the scoreboard and in the log (`ot2` / `ot0`, stamped OT).
+- After a full round, if exactly one team scored, overtime is over and the sheet continues to the normal final (fair play, finish slide). Otherwise another round.
+- While overtime is live the menu row and the clock tap open the overtime screen. Undo takes back the last try and reopens it.

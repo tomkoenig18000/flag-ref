@@ -28,6 +28,13 @@ the goal line (5 — not asked). Ask in person.
   (the rusher needn't count) · blocking the rusher = replay the down from the previous spot; any other
   block = 5 yd from the spot of the block + loss of down. Ball touching the ground doesn't down a
   carrier who still has control; any fumble is dead.
+- **Kickoffs, overtime and marker stops (Tom, Nov 29, 2026; kickoff items = college rules, not yet confirmed with Caden):**
+  fair catch allowed on a kickoff — dead where caught, touchback in the end zone (receivers' 10) · a kick deflected out
+  by the receiving team is dead where it went out (the 15 is only for an untouched kick) · stop time: the clock stops for
+  any marker move (first down, line of scrimmage, down marker) and stays stopped until the markers are set, everyone is off
+  the field and the ref whistles · **playoff overtime (final 2 weeks):** alternating 2-pt tries from the 10, lower seed calls
+  the toss (higher seed calls at the start of the game), toss winner picks offense/defense, order snakes, over after a
+  full round with exactly one score. Open: an intercepted try in overtime.
 - **Fair play ratings are happening** (confirmed after the email — Caden hadn't heard of
   them at training and checked with Keelie). The app requires both before a game can be
   finished; keep it that way.
