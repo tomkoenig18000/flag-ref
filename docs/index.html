@@ -361,7 +361,7 @@
       <svg viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="10" fill="var(--surface2)"/><path d="M13 9v27" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><path d="M15 10h16l-4 6 4 6H15z" fill="var(--yellow)"/><path d="M15 23h13l-3 5 3 5H15z" fill="var(--blue)"/></svg>
       <div><h1>Flag Ref</h1><div class="eyebrow">Point Grey Cup · UBC Rec</div></div>
     </div>
-    <button class="link" data-act="diagnostics" style="padding:4px 0">v40</button>
+    <button class="link" data-act="diagnostics" style="padding:4px 0">v41</button>
   </div>
   <button class="sync" id="sync" data-state="saving" data-act="diagnostics">Connecting to your account…</button>
   <div id="resumeWrap"></div>
@@ -527,7 +527,7 @@
      right away, failures are shown on the board, and a finished game is
      only cleared once the cloud has confirmed it. Clock state is
      timestamps, so a running clock never generates writes by itself. */
-  const VERSION = 40;
+  const VERSION = 41;
   // Inside the Claude viewer the page has window.claude and can use the account store;
   // as a standalone home-screen app (GitHub Pages) phone storage is first-party and durable.
   const IN_VIEWER = !!(window.claude && typeof window.claude.use === 'function');
@@ -939,7 +939,7 @@
     const team = otTeamAt(ot, n); const tt = t[team];
     openModal(`<div class="banner ${tt.flag}"><div class="eyebrow">Overtime · round ${round} · ${n % 2 === 0 ? '1st' : '2nd'} try</div><h2>${esc(tt.name)} on offense</h2></div>
       ${scoreBlock(game)}
-      <div class="hint" style="text-align:center">2-point try from the 10. ${esc(t[other(team)].name)} defends. Slide for the result.</div>
+      <div class="hint" style="text-align:center">2-point try from the 10. ${esc(t[other(team)].name)} defends. An interception is dead — slide No good.</div>
       <div class="stack">
         ${slideHtml('otTry', 'Good · +2', 'primary', 'data-good="1"')}
         ${slideHtml('otTry', 'No good', 'ghost', 'data-good="0"')}
@@ -1163,7 +1163,7 @@
 <li><b>Convert:</b> <b>1 point passing from the 5</b> · <b>2 points running or passing from the 10</b>. Live until a score or the play ends.</li>
 <li>Defense intercepts the convert and takes it the other way → <b>2 points</b>. Ends in their own goal area → no score.</li>
 <li><b>Safety 2</b> — ball dead in a team's own goal area (or over the dead-line/side-line-in-goal) after that team carried, kicked, fumbled or directed it there, or a blocked kick. They then kick off from their 15.</li>
-<li><b>Overtime (playoffs only — the last 2 weeks of the season; regular-season games can end tied):</b> if tied after regulation, teams alternate <b>2-point tries from the 10</b>, one each per round; a good try is +2 on the scoreboard. The <b>higher seed calls the coin toss at the start of the game; the lower seed calls it for overtime.</b> The toss winner chooses offense or defense first, then the order <b>snakes</b>: whoever went second in a round goes first in the next (A B · B A · A B …). After a full round, if one team scored and the other didn't, that team wins; otherwise another round. The app has an Overtime screen for this.</li>
+<li><b>Overtime (playoffs only — the last 2 weeks of the season; regular-season games can end tied):</b> if tied after regulation, teams alternate <b>2-point tries from the 10</b>, one each per round; a good try is +2 on the scoreboard. The <b>higher seed calls the coin toss at the start of the game; the lower seed calls it for overtime.</b> The toss winner chooses offense or defense first, then the order <b>snakes</b>: whoever went second in a round goes first in the next (A B · B A · A B …). After a full round, if one team scored and the other didn't, that team wins; otherwise another round. <b>An intercepted try is dead the moment the defense has it</b> (college overtime rule): no return, no points for the defense — it's just a no-good try. The app has an Overtime screen for this.</li>
 </ul></div></details>
 
 <details><summary>Penalties</summary><div class="body">

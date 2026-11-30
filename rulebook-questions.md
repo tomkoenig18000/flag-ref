@@ -34,7 +34,7 @@ the goal line (5 — not asked). Ask in person.
   any marker move (first down, line of scrimmage, down marker) and stays stopped until the markers are set, everyone is off
   the field and the ref whistles · **playoff overtime (final 2 weeks):** alternating 2-pt tries from the 10, lower seed calls
   the toss (higher seed calls at the start of the game), toss winner picks offense/defense, order snakes, over after a
-  full round with exactly one score. Open: an intercepted try in overtime.
+  full round with exactly one score. **Intercepted try in overtime: dead on the interception, no defensive score** (college alternating-try rule — from secondary sources, not the NCAA rulebook text; the regular-game convert return is still 2 for the defense).
 - **Fair play ratings are happening** (confirmed after the email — Caden hadn't heard of
   them at training and checked with Keelie). The app requires both before a game can be
   finished; keep it that way.
