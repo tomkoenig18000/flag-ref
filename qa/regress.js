@@ -215,3 +215,16 @@ console.log(out.join('\n'));
   P(e.state().current.teams[1].score === 0, 'undo removes a jersey deduction');
   P([a, b, c, d, e].every((x) => x.errors().length === 0), 'no errors jersey');
 }
+
+// 2-minute heads-up, once per half, any score
+{
+  const al = (x) => x.document.getElementById('alert');
+  let w = quickGame(boot()); w.advance(18*60000 - 2000);
+  console.log((al(w).hidden ? 'PASS' : 'FAIL') + ' no 2:00 alert before 2:00 (1st half)');
+  w.advance(4000);
+  console.log((!al(w).hidden && /2 minutes/.test(al(w).textContent) ? 'PASS' : 'FAIL') + ' 2:00 alert in 1st half');
+  w.click('[data-act="hideAlert"]'); w.advance(30000);
+  console.log((al(w).hidden ? 'PASS' : 'FAIL') + ' 2:00 alert does not repeat');
+  w.advance(2*60000); w.slide('[data-slide="startHalf2"]'); w.advance(18*60000 + 1000);
+  console.log((!al(w).hidden && /2 minutes/.test(al(w).textContent) ? 'PASS' : 'FAIL') + ' 2:00 alert in 2nd half');
+}

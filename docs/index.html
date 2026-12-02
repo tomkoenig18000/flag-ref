@@ -360,7 +360,7 @@
       <svg viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="10" fill="var(--surface2)"/><path d="M13 9v27" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><path d="M15 10h16l-4 6 4 6H15z" fill="var(--yellow)"/><path d="M15 23h13l-3 5 3 5H15z" fill="var(--blue)"/></svg>
       <div><h1>Flag Ref</h1><div class="eyebrow">Point Grey Cup · UBC Rec</div></div>
     </div>
-    <button class="link" data-act="diagnostics" style="padding:4px 0">v38</button>
+    <button class="link" data-act="diagnostics" style="padding:4px 0">v39</button>
   </div>
   <button class="sync" id="sync" data-state="saving" data-act="diagnostics">Connecting to your account…</button>
   <div id="resumeWrap"></div>
@@ -526,7 +526,7 @@
      right away, failures are shown on the board, and a finished game is
      only cleared once the cloud has confirmed it. Clock state is
      timestamps, so a running clock never generates writes by itself. */
-  const VERSION = 38;
+  const VERSION = 39;
   // Inside the Claude viewer the page has window.claude and can use the account store;
   // as a standalone home-screen app (GitHub Pages) phone storage is first-party and durable.
   const IN_VIEWER = !!(window.claude && typeof window.claude.use === 'function');
@@ -1261,6 +1261,11 @@
       game.expiredAway = gap > 5000 || (running(game) && now - game.clock.since - game.clock.remaining > 5000);
       expireHalf(game); return;
     }   // running out, or stuck stopped at 0:00
+    // 2:00 heads-up, both halves, any score. Informational only: the clock keeps running. Once per half.
+    if (game.status === 'live' && game.halfMin > 2 && ms <= 120000 && game.twoMin !== game.half) {
+      game.twoMin = game.half; save();
+      if (ms > 60000) { beep(WARN); showAlert('run', '2 minutes left', game.half === 1 ? 'End of 1st half' : 'End of game', 'Two minutes remaining in the ' + (game.half === 1 ? '1st' : '2nd') + ' half.', 3500); }
+    }
     if (game.status === 'live' && game.half === 2 && ms <= 60000) {
       const st = isStopTime(game);
       const key = game.id + ':' + game.half;
